@@ -1,7 +1,7 @@
-mod routes;
-mod state;
 mod db;
+mod routes;
 mod services;
+mod state;
 
 use axum::{Router, routing::get};
 use dotenvy::dotenv;
@@ -35,9 +35,10 @@ async fn main() {
     println!("Running migrations");
     sqlx::migrate!("./migrations").run(&pool).await.unwrap();
 
-    let state = AppState{
+    let state = AppState {
         upload_directory: upload_directory,
         pool,
+        url: String::from("0.0.0.0:3000"),
     };
 
     let app = Router::new()

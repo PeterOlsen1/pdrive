@@ -2,4 +2,17 @@
 
 ### Notes:
 
-* Migrations folder is like git for database schema, use it to track how your db changes
+- Migrations folder is like git for database schema, use it to track how your db changes
+- Read up on DB indexes (could be useful for foldering?)
+
+### TODO:
+
+- Create logging crate, one worker to handle all of the logs
+- Create users databse to handle authentication?
+
+### Architecture
+
+- All files are saved in the `data/uploads` directory
+  - This may get slow if we have tons upon tons of files
+  - Could organize files by first few characters of the UUID filename
+- Data is stored in `data/pdrive.db`

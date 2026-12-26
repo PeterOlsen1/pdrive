@@ -2,12 +2,13 @@
 
 use sqlx::prelude::FromRow;
 
-#[derive(FromRow)]
+#[derive(FromRow, Debug)]
 pub struct Media {
     pub id: String,
-    pub filenmae: String,
+    pub filename: String,
     pub path: String,
-    pub mime_type: String,
+    pub content_type: String,
     pub uploaded_at: String,
+    pub size_bytes: i64,
     pub folder_id: Option<String>,
 }

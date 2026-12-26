@@ -2,15 +2,17 @@ use axum::{
     self, Json, Router,
     body::Body,
     extract::{Multipart, Path, State},
-    http::{HeaderMap, HeaderValue, StatusCode, header},
-    response::Response,
-    routing::{get, post},
+    http::{StatusCode, header},
+    response::{IntoResponse, Response},
+    routing::{delete, get, post},
 };
-use serde::{Deserialize, Serialize};
-use sqlx::Row;
+use serde::Serialize;
 use uuid::Uuid;
 
-use crate::{db::Media, services::{self, storage::read_file}, state::AppState};
+use crate::{
+    services::{self, storage::read_file},
+    state::AppState,
+};
 
 #[derive(Serialize)]
 struct PostUploadResponse {
@@ -19,13 +21,37 @@ struct PostUploadResponse {
     path: String,
 }
 
+#[derive(Serialize)]
+struct GetAllMediaResponse {
+    total_entries: usize,
+    entries: Vec<MediaResponse>,
+}
+
+#[derive(Serialize)]
+struct MediaResponse {
+    id: String,
+    filename: String,
+    size_bytes: i64,
+    url: String,
+    content_type: String,
+    uploaded_at: String,
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/upload", post(upload_media))
         .route("/{id}", get(get_media))
+        .route("/all", get(get_all_media))
+        .route("/delete/{id}", delete(delete_media))
 
-    //TODO: /media to get all
     //TODO: /media/{id} delete to delete media
+}
+
+async fn delete_media(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Response, StatusCode> {
+    Err(StatusCode::NOT_IMPLEMENTED)
 }
 
 async fn get_media(
@@ -44,9 +70,33 @@ async fn get_media(
 
     Response::builder()
         .status(StatusCode::OK)
-        .header(header::CONTENT_TYPE, &media.mime_type)
+        .header(header::CONTENT_TYPE, &media.content_type)
         .body(Body::from(bytes))
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+}
+
+async fn get_all_media(State(state): State<AppState>) -> Result<Response, StatusCode> {
+    let media = services::db::get_all_media(state.pool)
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let response_vec: Vec<MediaResponse> = media
+        .into_iter()
+        .map(|m| MediaResponse {
+            url: format!("{}/media/{}", &state.url, &m.id),
+            id: m.id,
+            filename: m.filename,
+            size_bytes: m.size_bytes,
+            content_type: m.content_type,
+            uploaded_at: m.uploaded_at,
+        })
+        .collect();
+
+    Ok(Json(GetAllMediaResponse {
+        total_entries: response_vec.len(),
+        entries: response_vec,
+    })
+    .into_response())
 }
 
 async fn upload_media(
@@ -55,20 +105,32 @@ async fn upload_media(
 ) -> Result<Json<PostUploadResponse>, StatusCode> {
     while let Some(field) = multipart.next_field().await.unwrap() {
         let upload_filename = field.file_name().unwrap_or("upload.bin").to_string();
-        let bytes = field.bytes().await.unwrap();
+        let mime = field.content_type().unwrap().to_string();
+        let bytes = field.bytes().await.map_err(|_| StatusCode::BAD_REQUEST)?;
         let id = Uuid::new_v4().to_string();
-        let path = format!("{}/{}_{}", state.upload_directory, id, upload_filename);
+        let path = format!("{}/{}", state.upload_directory, id);
 
-        tokio::fs::write(&path, bytes).await.unwrap();
+        let size = bytes.len() as i64;
 
-        sqlx::query("INSERT INTO media (id, filename, mime_type, path) values (?, ?, ?, ?)")
-            .bind(&id)
-            .bind(&upload_filename)
-            .bind("image/unknown")
-            .bind(&path)
-            .execute(&state.pool)
-            .await
-            .unwrap();
+        tokio::fs::write(&path, bytes).await.map_err(|e| {
+            eprintln!("Failed to write upload file: {}", e);
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
+
+        sqlx::query(
+            "INSERT INTO media (id, filename, content_type, path, size_bytes) values (?, ?, ?, ?, ?)",
+        )
+        .bind(&id)
+        .bind(&upload_filename)
+        .bind(&mime)
+        .bind(&path)
+        .bind(size)
+        .execute(&state.pool)
+        .await
+        .map_err(|e| {
+            eprintln!("Media insert failed: {}", e);
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
 
         return Ok(Json(PostUploadResponse {
             id,
