@@ -58,7 +58,7 @@ async fn get_media(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Response, StatusCode> {
-    let media = services::db::get_media_by_id(state.pool, id)
+    let media = services::media::get_media_by_id(state.pool, id)
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
         .ok_or(StatusCode::NOT_FOUND)?;
@@ -76,7 +76,7 @@ async fn get_media(
 }
 
 async fn get_all_media(State(state): State<AppState>) -> Result<Response, StatusCode> {
-    let media = services::db::get_all_media(state.pool)
+    let media = services::media::get_all_media(state.pool)
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 

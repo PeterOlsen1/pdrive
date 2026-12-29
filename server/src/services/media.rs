@@ -1,4 +1,5 @@
-use crate::db::Media;
+use crate::db::{self, Media};
+use sqlx::{QueryBuilder, Sqlite};
 
 pub async fn get_media_by_id(
     pool: sqlx::SqlitePool,
@@ -26,6 +27,34 @@ pub async fn delete_media_by_id(pool: sqlx::SqlitePool, id: String) -> Result<()
         .bind(&id)
         .fetch_optional(&pool)
         .await?;
+
+    Ok(())
+}
+
+pub async fn update_media(
+    pool: sqlx::SqlitePool,
+    id: String,
+    tuples: Vec<(db::MediaColumn, String)>,
+) -> Result<(), sqlx::Error> {
+    if tuples.is_empty() {
+        return Ok(());
+    }
+
+    let mut builder = QueryBuilder::<Sqlite>::new("UPDATE media SET ");
+
+    let mut separated = builder.separated(", ");
+
+    for (col, val) in tuples {
+        separated
+            .push(col.to_string())
+            .push_unseparated(" = ")
+            .push_bind_unseparated(val);
+    }
+
+    builder.push(" WHERE id = ");
+    builder.push_bind(id);
+
+    builder.build().execute(&pool).await?;
 
     Ok(())
 }
