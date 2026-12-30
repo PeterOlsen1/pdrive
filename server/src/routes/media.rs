@@ -1,16 +1,21 @@
 use axum::{
-    self, Json, Router,
+    self, Form, Json, Router,
     body::Body,
     extract::{Multipart, Path, State},
     http::{StatusCode, header},
     response::{IntoResponse, Response},
     routing::{delete, get, post},
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::{
-    services::{self, storage::read_file},
+    db::MediaColumn,
+    services::{
+        self,
+        media::{delete_media_by_id, update_media_by_id},
+        storage::read_file,
+    },
     state::AppState,
 };
 
@@ -37,21 +42,58 @@ struct MediaResponse {
     uploaded_at: String,
 }
 
+#[derive(Deserialize)]
+struct UpdateMediaForm {
+    filename: Option<String>,
+    folder_id: Option<String>,
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/upload", post(upload_media))
         .route("/{id}", get(get_media))
         .route("/all", get(get_all_media))
         .route("/delete/{id}", delete(delete_media))
+        .route("/update/{id}", post(update_media))
+}
 
-    //TODO: /media/{id} delete to delete media
+// Cannot update image contents themselves, just the metadata
+async fn update_media(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    body: Form<UpdateMediaForm>,
+) -> Result<StatusCode, StatusCode> {
+    let mut options = vec![];
+    if let Some(filename) = &body.filename {
+        options.push((MediaColumn::Filename, filename.to_string()));
+    }
+
+    if let Some(folder_id) = &body.folder_id {
+        options.push((MediaColumn::FolderID, folder_id.to_string()));
+    }
+
+    update_media_by_id(state.pool, id.clone(), options)
+        .await
+        .map_err(|e| {
+            eprintln!("Failed to update media {}: {}", id, e);
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
+
+    Ok(StatusCode::OK)
 }
 
 async fn delete_media(
     State(state): State<AppState>,
     Path(id): Path<String>,
-) -> Result<Response, StatusCode> {
-    Err(StatusCode::NOT_IMPLEMENTED)
+) -> Result<StatusCode, StatusCode> {
+    delete_media_by_id(state.pool, id.to_string())
+        .await
+        .map_err(|e| {
+            eprintln!("Failed to delete media {}: {:?}", id, e);
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
+
+    Ok(StatusCode::OK)
 }
 
 async fn get_media(

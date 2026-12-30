@@ -31,7 +31,7 @@ pub async fn delete_media_by_id(pool: sqlx::SqlitePool, id: String) -> Result<()
     Ok(())
 }
 
-pub async fn update_media(
+pub async fn update_media_by_id(
     pool: sqlx::SqlitePool,
     id: String,
     tuples: Vec<(db::MediaColumn, String)>,
