@@ -1,11 +1,13 @@
-use crate::db;
+use crate::db::{self, Media};
 
 pub async fn create_folder(
     pool: sqlx::SqlitePool,
-    name: String,
-    parent_id: String,
+    id: &str,
+    name: &str,
+    parent_id: Option<String>,
 ) -> Result<(), sqlx::Error> {
-    sqlx::query("INSERT INTO folders (name, parent_id) values (? ?)")
+    sqlx::query("INSERT INTO folders (id, name, parent_id) values (?, ?, ?)")
+        .bind(id)
         .bind(name)
         .bind(parent_id)
         .execute(&pool)
@@ -16,8 +18,8 @@ pub async fn create_folder(
 
 pub async fn update_folder(
     pool: sqlx::SqlitePool,
-    id: String,
-    tuples: Vec<(db::FolderColumn, String)>,
+    id: &str,
+    tuples: Vec<(db::FolderColumn, &String)>,
 ) -> Result<(), sqlx::Error> {
     if tuples.is_empty() {
         return Ok(());
@@ -39,4 +41,13 @@ pub async fn update_folder(
     builder.build().execute(&pool).await?;
 
     Ok(())
+}
+
+pub async fn get_folder(pool: sqlx::SqlitePool, id: &str) -> Result<Vec<Media>, sqlx::Error> {
+    let query = sqlx::query_as::<_, Media>("SELECT * FROM media WHERE folder_id = {}")
+        .bind(id)
+        .fetch_all(&pool)
+        .await?;
+
+    Ok(query)
 }

@@ -1,4 +1,5 @@
 mod db;
+mod models;
 mod routes;
 mod services;
 mod state;
@@ -45,6 +46,7 @@ async fn main() {
         .route("/", get(|| async { "Hello from PDrive" }))
         .route("/health", get(handle_health))
         .nest("/media", routes::media::router())
+        .nest("/folder", routes::folder::router())
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();

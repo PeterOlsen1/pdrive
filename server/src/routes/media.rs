@@ -6,11 +6,11 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{delete, get, post},
 };
-use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::{
     db::MediaColumn,
+    models::media::{GetAllMediaResponse, MediaResponse, PostUploadResponse, UpdateMediaForm},
     services::{
         self,
         media::{delete_media_by_id, update_media_by_id},
@@ -18,35 +18,6 @@ use crate::{
     },
     state::AppState,
 };
-
-#[derive(Serialize)]
-struct PostUploadResponse {
-    id: String,
-    filename: String,
-    path: String,
-}
-
-#[derive(Serialize)]
-struct GetAllMediaResponse {
-    total_entries: usize,
-    entries: Vec<MediaResponse>,
-}
-
-#[derive(Serialize)]
-struct MediaResponse {
-    id: String,
-    filename: String,
-    size_bytes: i64,
-    url: String,
-    content_type: String,
-    uploaded_at: String,
-}
-
-#[derive(Deserialize)]
-struct UpdateMediaForm {
-    filename: Option<String>,
-    folder_id: Option<String>,
-}
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -65,14 +36,14 @@ async fn update_media(
 ) -> Result<StatusCode, StatusCode> {
     let mut options = vec![];
     if let Some(filename) = &body.filename {
-        options.push((MediaColumn::Filename, filename.to_string()));
+        options.push((MediaColumn::Filename, filename));
     }
 
     if let Some(folder_id) = &body.folder_id {
-        options.push((MediaColumn::FolderID, folder_id.to_string()));
+        options.push((MediaColumn::FolderID, folder_id));
     }
 
-    update_media_by_id(state.pool, id.clone(), options)
+    update_media_by_id(state.pool, &id, options)
         .await
         .map_err(|e| {
             eprintln!("Failed to update media {}: {}", id, e);
@@ -86,12 +57,10 @@ async fn delete_media(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<StatusCode, StatusCode> {
-    delete_media_by_id(state.pool, id.to_string())
-        .await
-        .map_err(|e| {
-            eprintln!("Failed to delete media {}: {:?}", id, e);
-            StatusCode::INTERNAL_SERVER_ERROR
-        })?;
+    delete_media_by_id(state.pool, &id).await.map_err(|e| {
+        eprintln!("Failed to delete media {}: {:?}", id, e);
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
 
     Ok(StatusCode::OK)
 }
@@ -100,7 +69,7 @@ async fn get_media(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Response, StatusCode> {
-    let media = services::media::get_media_by_id(state.pool, id)
+    let media = services::media::get_media_by_id(state.pool, &id)
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
         .ok_or(StatusCode::NOT_FOUND)?;
