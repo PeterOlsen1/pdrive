@@ -1,4 +1,4 @@
-use crate::db::{self, Media};
+use crate::db::{self, Folder, Media};
 
 pub async fn create_folder(
     pool: sqlx::SqlitePool,
@@ -44,7 +44,16 @@ pub async fn update_folder(
 }
 
 pub async fn get_folder(pool: sqlx::SqlitePool, id: &str) -> Result<Vec<Media>, sqlx::Error> {
-    let query = sqlx::query_as::<_, Media>("SELECT * FROM media WHERE folder_id = {}")
+    let query = sqlx::query_as::<_, Media>("SELECT * FROM media WHERE folder_id = ?")
+        .bind(id)
+        .fetch_all(&pool)
+        .await?;
+
+    Ok(query)
+}
+
+pub async fn get_subfolders(pool: sqlx::SqlitePool, id: &str) -> Result<Vec<Folder>, sqlx::Error> {
+    let query = sqlx::query_as::<_, Folder>("SELECT * FROM folders WHERE parent_id = ?")
         .bind(id)
         .fetch_all(&pool)
         .await?;

@@ -10,6 +10,7 @@
 - List subfolders
   - Query to find all folders with parent as x
 - Create logging crate, one worker to handle all of the logs, write to another SQLite db?
+  - Use this layer to profile workload behaviors
 - Create users databse to handle authentication?
 
 ### Architecture
