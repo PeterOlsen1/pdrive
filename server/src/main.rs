@@ -1,4 +1,3 @@
-mod db;
 mod models;
 mod routes;
 mod services;

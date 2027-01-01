@@ -9,7 +9,7 @@ use axum::{
 use uuid::Uuid;
 
 use crate::{
-    db::MediaColumn,
+    models::media::EditableMediaColumn,
     models::media::{GetAllMediaResponse, MediaResponse, PostUploadResponse, UpdateMediaForm},
     services::{
         self,
@@ -36,11 +36,11 @@ async fn update_media(
 ) -> Result<StatusCode, StatusCode> {
     let mut options = vec![];
     if let Some(filename) = &body.filename {
-        options.push((MediaColumn::Filename, filename));
+        options.push((EditableMediaColumn::Filename, filename));
     }
 
     if let Some(folder_id) = &body.folder_id {
-        options.push((MediaColumn::FolderID, folder_id));
+        options.push((EditableMediaColumn::FolderID, folder_id));
     }
 
     update_media_by_id(state.pool, &id, options)

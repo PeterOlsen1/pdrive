@@ -1,4 +1,4 @@
-use crate::db::{self, Media};
+use crate::models::media::{EditableMediaColumn, Media};
 use sqlx::{QueryBuilder, Sqlite};
 
 pub async fn get_media_by_id(
@@ -33,7 +33,7 @@ pub async fn delete_media_by_id(pool: sqlx::SqlitePool, id: &str) -> Result<(), 
 pub async fn update_media_by_id(
     pool: sqlx::SqlitePool,
     id: &str,
-    tuples: Vec<(db::MediaColumn, &String)>,
+    tuples: Vec<(EditableMediaColumn, &String)>,
 ) -> Result<(), sqlx::Error> {
     if tuples.is_empty() {
         return Ok(());

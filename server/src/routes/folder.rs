@@ -28,7 +28,7 @@ use axum::{
 use uuid::Uuid;
 
 use crate::{
-    db::FolderColumn,
+    models::folder::EditableFolderColumn,
     models::{
         folder::{CreateFolderForm, GetFolderResponse, UpdateFolderForm},
         media::MediaResponse,
@@ -107,11 +107,11 @@ async fn update_folder(
 ) -> Result<StatusCode, StatusCode> {
     let mut options = vec![];
     if let Some(folder_name) = &body.name {
-        options.push((FolderColumn::Name, folder_name));
+        options.push((EditableFolderColumn::Name, folder_name));
     }
 
     if let Some(parent_id) = &body.parent_id {
-        options.push((FolderColumn::ParentID, parent_id));
+        options.push((EditableFolderColumn::ParentID, parent_id));
     }
 
     folder::update_folder(state.pool, &id, options)

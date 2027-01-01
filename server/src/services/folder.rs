@@ -1,4 +1,7 @@
-use crate::db::{self, Folder, Media};
+use crate::models::{
+    folder::{EditableFolderColumn, Folder},
+    media::Media,
+};
 
 pub async fn create_folder(
     pool: sqlx::SqlitePool,
@@ -19,7 +22,7 @@ pub async fn create_folder(
 pub async fn update_folder(
     pool: sqlx::SqlitePool,
     id: &str,
-    tuples: Vec<(db::FolderColumn, &String)>,
+    tuples: Vec<(EditableFolderColumn, &String)>,
 ) -> Result<(), sqlx::Error> {
     if tuples.is_empty() {
         return Ok(());
