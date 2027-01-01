@@ -116,7 +116,7 @@ async fn upload_media(
 ) -> Result<Json<PostUploadResponse>, StatusCode> {
     while let Some(field) = multipart.next_field().await.unwrap() {
         let upload_filename = field.file_name().unwrap_or("upload.bin").to_string();
-        let mime = field.content_type().unwrap().to_string();
+        let mime = field.content_type().unwrap_or("unknown").to_string();
         let bytes = field.bytes().await.map_err(|_| StatusCode::BAD_REQUEST)?;
         let id = Uuid::new_v4().to_string();
         let path = format!("{}/{}", state.upload_directory, id);

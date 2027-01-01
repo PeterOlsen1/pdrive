@@ -1,9 +1,10 @@
+mod middleware;
 mod models;
 mod routes;
 mod services;
 mod state;
 
-use axum::{Router, routing::get};
+use axum::{Router, middleware::from_fn, routing::get};
 use dotenvy::dotenv;
 use sqlx::sqlite::SqlitePoolOptions;
 use std::env;
@@ -46,6 +47,7 @@ async fn main() {
         .route("/health", get(handle_health))
         .nest("/media", routes::media::router())
         .nest("/folder", routes::folder::router())
+        .layer(from_fn(middleware::log::log_middleware))
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
